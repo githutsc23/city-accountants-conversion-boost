@@ -72,30 +72,50 @@ export const ConsultationForm = ({ variant = "card", heading = "Request a Free C
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrors({});
-    const result = schema.safeParse(data);
-    if (!result.success) {
-      const fieldErrors: Record<string, string> = {};
-      result.error.errors.forEach((err) => {
-        if (err.path[0]) fieldErrors[err.path[0] as string] = err.message;
-      });
-      setErrors(fieldErrors);
-      toast.error("Please correct the highlighted fields.");
-      return;
-    }
-    setLoading(true);
-    // Track conversion (analytics hook point)
-    try {
-      (window as any).dataLayer?.push?.({ event: "form_submit", form: "consultation" });
-    } catch {}
-    // Simulate dispatch (no backend wired)
-    await new Promise((r) => setTimeout(r, 700));
-    setLoading(false);
+  e.preventDefault();
+  setErrors({});
+
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    const fieldErrors: Record<string, string> = {};
+    result.error.errors.forEach((err) => {
+      if (err.path[0]) fieldErrors[err.path[0] as string] = err.message;
+    });
+    setErrors(fieldErrors);
+    toast.error("Please correct the highlighted fields.");
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const response = await fetch("http://localhost:5000/send", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: data.name,
+        email: data.email,
+        message: data.message,
+        phone: data.phone,
+        service: data.service,
+      }),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) throw new Error(result.error);
+
     setSubmitted(true);
     toast.success("Enquiry received — we will be in touch shortly.");
-  };
-
+  } catch (error) {
+    console.error(error);
+    toast.error("Something went wrong. Please try again.");
+  } finally {
+    setLoading(false);
+  }
+};
   const wrapperClass =
     variant === "card"
       ? "bg-card rounded-2xl shadow-elevated border border-border/60 p-6 sm:p-8"
